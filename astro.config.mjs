@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig, envField } from 'astro/config';
 import vercel from '@astrojs/vercel';
+import node from '@astrojs/node';
 import react from '@astrojs/react';
 import sanity from '@sanity/astro';
 import tailwindcss from '@tailwindcss/vite';
@@ -20,7 +21,8 @@ export default defineConfig({
   output: 'server',
   // One page: inline the CSS so first paint needs no extra request.
   build: { inlineStylesheets: 'always' },
-  adapter: vercel(),
+  // ASTRO_ADAPTER=node builds for the IIS staging server (scripts/deploy-stg2.sh).
+  adapter: process.env.ASTRO_ADAPTER === 'node' ? node({ mode: 'standalone' }) : vercel(),
   integrations: [
     sanity({
       projectId: PUBLIC_SANITY_PROJECT_ID,
