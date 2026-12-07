@@ -162,7 +162,7 @@ export const LEVELS: Level[] = [
   },
   {
     name: 'Gold',
-    price: 8000,
+    price: 10000,
     image: levelImg('ckufxfwb', 'gold'),
     alt: 'Champions',
     summary: 'Logo at stadium, baseball, softball & gym; 2 VIP parking; sponsor socials',
