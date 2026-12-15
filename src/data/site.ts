@@ -179,7 +179,7 @@ export const LEVELS: Level[] = [
   },
   {
     name: 'Platinum',
-    price: 15000,
+    price: 25000,
     image: levelImg('djmduehg', 'platinum'),
     alt: 'Excellence',
     summary: 'Scoreboard & venue logos, VIP corporate seating, free admission to all events',

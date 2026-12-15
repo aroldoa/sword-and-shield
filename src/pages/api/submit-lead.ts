@@ -12,7 +12,7 @@ const json = (data: unknown, status: number) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 
 const SUCCESS = { success: true, message: 'Thank you! We will be in touch.' };
-const MAX_BODY_BYTES = 4096;
+const MAX_BODY_BYTES = 8192; // room for the Platinum page's message
 
 const hubspot =
   HUBSPOT_PORTAL_ID && HUBSPOT_FORM_GUID && HUBSPOT_ACCESS_TOKEN
@@ -23,10 +23,30 @@ async function saveToNeon(lead: Lead): Promise<void> {
   if (!DATABASE_URL) throw new Error('DATABASE_URL is not set');
   const sql = neon(DATABASE_URL);
   const { first_name, last_name, email, phone } = lead;
-  await sql`
-    INSERT INTO sword_shield_leads (first_name, last_name, full_name, email, phone)
-    VALUES (${first_name}, ${last_name}, ${`${first_name} ${last_name}`}, ${email}, ${phone})
-  `;
+  const full_name = `${first_name} ${last_name}`;
+  const company = lead.company ?? null;
+  const message = lead.message ?? null;
+  if (!company && !message) {
+    await sql`
+      INSERT INTO sword_shield_leads (first_name, last_name, full_name, email, phone)
+      VALUES (${first_name}, ${last_name}, ${full_name}, ${email}, ${phone})
+    `;
+    return;
+  }
+  try {
+    await sql`
+      INSERT INTO sword_shield_leads (first_name, last_name, full_name, email, phone, company, message)
+      VALUES (${first_name}, ${last_name}, ${full_name}, ${email}, ${phone}, ${company}, ${message})
+    `;
+  } catch (err) {
+    // Table not migrated yet: keep the contact, log the extras so they aren't lost.
+    if (!/column .* does not exist/i.test(err instanceof Error ? err.message : String(err))) throw err;
+    console.error('[submit-lead] Run migrations/002_company_message.sql. Extras for', email, JSON.stringify({ company, message }));
+    await sql`
+      INSERT INTO sword_shield_leads (first_name, last_name, full_name, email, phone)
+      VALUES (${first_name}, ${last_name}, ${full_name}, ${email}, ${phone})
+    `;
+  }
 }
 
 export const POST: APIRoute = async ({ request, clientAddress, cookies }) => {

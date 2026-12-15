@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS sword_shield_leads (
   full_name  TEXT NOT NULL,          -- "first last", kept for older reports
   email      TEXT NOT NULL,
   phone      TEXT,                   -- E.164, e.g. +12105551234
+  company    TEXT,                   -- optional (Platinum page)
+  message    TEXT,                   -- optional (Platinum page)
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

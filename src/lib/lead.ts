@@ -7,12 +7,15 @@ export interface Lead {
   email: string;
   /** E.164 (e.g. +12105551234) once validated on the server; null if not given. */
   phone: string | null;
+  /** Optional extras (the Platinum page sends them; the homepage form doesn't). */
+  company?: string | null;
+  message?: string | null;
 }
 
 export type Field = 'first_name' | 'last_name' | 'email' | 'phone';
 export type FieldErrors = Partial<Record<Field, string>>;
 
-export const LIMITS = { name: 100, email: 254 } as const;
+export const LIMITS = { name: 100, email: 254, company: 200, message: 2000 } as const;
 
 // ── Names ────────────────────────────────────────────────────
 // Letters from any language plus the punctuation real names use: O'Brien, Mary-Jane, St. John, José.

@@ -5,6 +5,7 @@ import {
   type Field,
   type FieldErrors,
   type Lead,
+  LIMITS,
   PHONE_REQUIRED,
   normalizeEmail,
   validateLeadFields,
@@ -90,6 +91,9 @@ export async function parseLeadRequest(body: unknown): Promise<ParseResult> {
 
   if (Object.keys(errors).length) return { ok: false, errors };
 
+  // Optional free text: trimmed, capped, empty → null.
+  const extra = (v: unknown, max: number) => str(v).trim().slice(0, max) || null;
+
   return {
     ok: true,
     lead: {
@@ -97,6 +101,8 @@ export async function parseLeadRequest(body: unknown): Promise<ParseResult> {
       last_name: input.last_name.trim(),
       email,
       phone,
+      company: extra(b.company, LIMITS.company),
+      message: extra(b.message, LIMITS.message),
     },
   };
 }

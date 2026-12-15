@@ -26,6 +26,22 @@ export async function submitToHubSpot(
   context: SubmissionContext = {},
   fetchImpl: typeof fetch = fetch,
 ): Promise<HubSpotResult> {
+  const first = await submitOnce(lead, config, context, fetchImpl, true);
+  // HubSpot rejects the whole submission if a field isn't on the form. If the form
+  // hasn't had Company / Message added yet, resend with the core contact fields only.
+  if (!first.ok && first.status === 400 && /FIELD_NOT_IN_FORM_DEFINITION/.test(first.error) && (lead.company || lead.message)) {
+    return submitOnce(lead, config, context, fetchImpl, false);
+  }
+  return first;
+}
+
+async function submitOnce(
+  lead: Lead,
+  config: HubSpotConfig,
+  context: SubmissionContext,
+  fetchImpl: typeof fetch,
+  withExtras: boolean,
+): Promise<HubSpotResult> {
   const url = `https://api.hsforms.com/submissions/v3/integration/secure/submit/${encodeURIComponent(
     config.portalId,
   )}/${encodeURIComponent(config.formGuid)}`;
@@ -36,6 +52,8 @@ export async function submitToHubSpot(
     { objectTypeId: CONTACT, name: 'lastname', value: lead.last_name },
     { objectTypeId: CONTACT, name: 'email', value: lead.email },
     ...(lead.phone ? [{ objectTypeId: CONTACT, name: 'phone', value: lead.phone }] : []),
+    ...(withExtras && lead.company ? [{ objectTypeId: CONTACT, name: 'company', value: lead.company }] : []),
+    ...(withExtras && lead.message ? [{ objectTypeId: CONTACT, name: 'message', value: lead.message }] : []),
   ];
 
   // HubSpot rejects empty context keys, so only send what we have.
