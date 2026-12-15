@@ -54,9 +54,9 @@ export interface Stat {
 }
 
 export const STATS: Stat[] = [
-  { end: 500, suffix: '+', label: 'Student Athletes Supported' },
-  { end: 4, label: 'Championship Programs' },
-  { end: 50000, prefix: '$', label: 'Raised This Year' },
+  { end: 1100, suffix: '+', label: 'Students Supported' },
+  { end: 18, label: 'Award Winning Programs' },
+  { end: 3.7, suffix: ' Million+', label: 'Raised' },
   { end: 100, suffix: '+', label: 'Business Partners' },
 ];
 

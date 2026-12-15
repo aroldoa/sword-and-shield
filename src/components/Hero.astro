@@ -10,7 +10,10 @@ const {
   ticketUrl: TICKET_URL,
 } = Astro.locals.site;
 
-const fmt = (s: (typeof STATS)[number], n: number) => `${s.prefix ?? ''}${Math.round(n).toLocaleString('en-US')}${s.suffix ?? ''}`;
+// Keeps as many decimals as the stat was entered with (3.7 → "3.7", 500 → "500").
+const decimals = (end: number) => (String(end).split('.')[1] ?? '').length;
+const fmt = (s: (typeof STATS)[number], n: number) =>
+  `${s.prefix ?? ''}${n.toLocaleString('en-US', { minimumFractionDigits: decimals(s.end), maximumFractionDigits: decimals(s.end) })}${s.suffix ?? ''}`;
 ---
 
 <section class="relative min-h-screen flex items-center justify-center pt-16 sm:pt-20 overflow-hidden">
@@ -82,7 +85,7 @@ const fmt = (s: (typeof STATS)[number], n: number) => `${s.prefix ?? ''}${Math.r
               >
                 {fmt(s, s.end)}
               </span>
-              <span class="text-xs md:text-sm text-neutral-400">{s.label}</span>
+              <span class="block mt-1 text-xs md:text-sm leading-tight md:leading-tight text-neutral-400">{s.label}</span>
             </div>
           ))
         }
@@ -150,8 +153,10 @@ const fmt = (s: (typeof STATS)[number], n: number) => `${s.prefix ?? ''}${Math.r
   if (counters.length && section && !reduceMotion && 'IntersectionObserver' in window) {
     const DURATION = 2000;
     const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4);
-    const format = (el: HTMLElement, n: number) =>
-      (el.dataset.countPrefix ?? '') + Math.round(n).toLocaleString('en-US') + (el.dataset.countSuffix ?? '');
+    const format = (el: HTMLElement, n: number) => {
+      const d = (el.dataset.countEnd?.split('.')[1] ?? '').length;
+      return (el.dataset.countPrefix ?? '') + n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) + (el.dataset.countSuffix ?? '');
+    };
 
     const run = (el: HTMLElement) => {
       const end = Number(el.dataset.countEnd);
