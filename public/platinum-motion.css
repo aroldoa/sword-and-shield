@@ -436,15 +436,23 @@ button[disabled] { cursor: progress !important; opacity: 0.65; }
   background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.1), transparent 70%);
   translate: -50% 0; scale: calc(0.14 + 0.86 * var(--coin-face, 1)) 1;
 }
-[data-coin-poster], .pm-coin-canvas { z-index: 1; }
+/* Lighten: the frames' black background drops out, so the outlined words and the
+   glow show around the coin instead of a black square. */
+[data-coin-poster], .pm-coin-canvas {
+  z-index: 1;
+  mix-blend-mode: lighten;
+  filter: contrast(1.08); /* the video's "black" is 3-4/255; this takes it to true black */
+}
 [data-coin-hint] { display: none; }
 
 /* ---------- Live: pinned stage, scroll drives the turn ---------- */
 #coin.pm-coin-live { height: 360vh; }
 .pm-coin-live [data-coin-stage] {
-  position: sticky; top: 0; height: 100vh; min-height: 0;
+  position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 0; box-sizing: border-box;
   padding-top: clamp(28px, 5vh, 64px); padding-bottom: clamp(28px, 5vh, 56px);
-  grid-template-columns: minmax(0, 1fr) minmax(0, min(46vw, 64vh, 600px)) minmax(0, 1fr);
+  /* Leave room under the coin for the closing line and its link. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(46vw, calc(100svh - 300px), 600px)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 /* The still image stays for screen readers; the canvas shows the turn. */
 .pm-coin-live [data-coin-poster] { opacity: 0; }
@@ -466,8 +474,10 @@ button[disabled] { cursor: progress !important; opacity: 0.65; }
   [data-coin-stage] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 28px; }
   [data-coin-figure] { grid-column: 1; grid-row: 1; width: min(78vw, 440px); justify-self: center; }
   [data-coin-copy="a"], [data-coin-copy="b"], [data-coin-copy="c"] { grid-column: 1; grid-row: auto; justify-self: center; text-align: center; align-items: center; }
-  .pm-coin-live [data-coin-stage] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-content: center; }
-  .pm-coin-live [data-coin-figure] { width: min(74vw, 44vh, 440px); }
+  .pm-coin-live [data-coin-stage] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; }
+  /* Above the coin: on a narrow screen it would otherwise show through the coin or the text. */
+  .pm-coin-live [data-coin-words] { top: 12%; font-size: 72px; }
+  .pm-coin-live [data-coin-figure] { width: min(74vw, 44svh, 440px); }
   /* The three texts take turns in one spot under the coin. */
   .pm-coin-live [data-coin-copy] { grid-row: 2; align-self: start; }
   .pm-coin-live [data-coin-sub] { display: none; }
