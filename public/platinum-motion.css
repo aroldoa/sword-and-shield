@@ -1,0 +1,285 @@
+/* Platinum page motion. Additive: the markup is untouched; platinum-motion.js
+   adds the classes below. Only opacity / transform-type properties animate. */
+
+:root {
+  --pm-ease: cubic-bezier(0.23, 1, 0.32, 1); /* strong ease-out */
+  --pm-ease-io: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* ---------- Hero boot: hidden until the runtime has rendered and JS is ready ---------- */
+.pm-boot #top { visibility: hidden; }
+
+/* Parallax needs overscan so the image never shows its edges. */
+#top > img,
+[data-screen-label^="02"] > img,
+#investment > img {
+  top: -8% !important;
+  height: 116% !important;
+  will-change: translate;
+}
+
+/* ---------- Hero frame (full-bleed -> framed card on scroll) ----------
+   Size, margins and clip-path are driven from JS. The content is padded so that
+   in the final (framed) state it sits exactly where the original card had it. */
+/* The Benefits heading row ("Everything Included" + "10 benefits · 3 categories",
+   both nowrap) is wider than a phone. Let it wrap and drop the divider line there.
+   (overflow-x: clip, not hidden, keeps position:sticky working as a backstop.) */
+html { overflow-x: clip; }
+@media (max-width: 640px) {
+  section[data-screen-label^="03"] > div:first-child { flex-wrap: wrap; row-gap: 6px; }
+  section[data-screen-label^="03"] > div:first-child > span[style*="flex: 1"] { display: none; }
+}
+
+.pm-hero-pin { position: relative; }
+.pm-frame {
+  position: sticky !important; /* pinned inside .pm-hero-pin while the frame shrinks */
+  top: 0;
+  width: 100%;
+  border-radius: 0 !important; /* the clip-path does the rounding */
+  z-index: 1;                  /* cover the strip below while full-bleed */
+  will-change: clip-path;
+}
+/* Side padding = the framed card's side inset (--pm-l / --pm-r, measured in JS;
+   it's large on screens wider than the 1600px page column) + the original 28px,
+   so the left and right content is never clipped by the frame. */
+.pm-frame > header {
+  padding: 34px calc(28px + var(--pm-r, 12px)) 22px calc(28px + var(--pm-l, 12px)) !important;
+}
+.pm-frame > .pm-hero-body {
+  padding-left: calc(28px + var(--pm-l, 12px)) !important;
+  padding-right: calc(28px + var(--pm-r, 12px)) !important;
+  padding-bottom: calc(28px + var(--pm-bottom-gap, 0px)) !important;
+}
+
+/* Full-bleed -> framed card, driven directly by scroll progress --pm-p (0..1),
+   set from JS (heroFrame in platinum-motion.js). No transitions: it tracks the scroll. */
+.pm-frame {
+  --pm-p: 0;
+  clip-path: inset(
+    calc(var(--pm-t, 12px) * var(--pm-p))
+    calc(var(--pm-r, 12px) * var(--pm-p))
+    calc(var(--pm-b, 0px) * var(--pm-p))
+    calc(var(--pm-l, 12px) * var(--pm-p))
+    round calc(24px * var(--pm-p))
+  );
+}
+/* Text stays at the bottom of the visible frame as the frame closes in. */
+.pm-hero-body {
+  translate: 0 calc(var(--pm-bottom-gap, 0px) * (1 - var(--pm-p)));
+  will-change: translate;
+}
+/* Video: slight zoom while full-bleed, settles to 1 as the card forms. */
+.pm-hero-bg { transform-origin: 50% 50%; scale: calc(1.1 - 0.1 * var(--pm-p, 0)); }
+
+/* Keep the bottom row on one line: narrower captions, a call to action that
+   fits on a single line. */
+[data-pm="words"] p { max-width: 150px !important; }
+[data-pm="cta"] a { font-size: clamp(14px, 1.15vw, 18px) !important; white-space: nowrap; }
+[data-pm="cta"] { max-width: 360px !important; }
+
+/* Phones: logo and phone number on the first row, the menu wrapping below them. */
+@media (max-width: 700px) {
+  /* Compact bottom text so the card, paragraph and call to action all fit on screen. */
+  [data-pm="words"] p { display: none; }
+  [data-pm="words"] { gap: 6px 18px !important; }
+  .pm-frame > header { display: flex !important; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px !important; }
+  .pm-frame > header > a[href="#top"] { order: 1; }
+  .pm-frame > header > a[href^="tel"] { order: 2; justify-self: auto; }
+  .pm-frame > header > nav { order: 3; width: 100%; }
+}
+
+/* Hero text row: card | words | paragraph + CTA on one line; stacks on small screens. */
+@media (max-width: 900px) {
+  [data-pm="words"] { order: 1 !important; width: 100%; }
+  [data-pm="card"] { order: 2 !important; }
+  [data-pm="cta"] { order: 3 !important; margin-left: 0 !important; align-items: flex-start !important; text-align: left !important; max-width: none !important; }
+}
+
+/* ---------- Gradient text: don't clip descenders (g, y, comma) ----------
+   background-clip:text only paints inside the line box, and these headlines
+   use line-height < 1. Extend the box downward and pull the layout back. */
+[style*="background-clip"] {
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+}
+
+/* ---------- Hero background video ---------- */
+.pm-hero-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.4s ease-out;
+}
+.pm-hero-bg.pm-live { opacity: 1; }
+/* light scrim so the small hero copy stays legible over bright footage */
+.pm-hero-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.1);
+}
+.pm-hero-bg iframe {
+  pointer-events: none; /* no hover/click: YouTube's controls can't appear */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* cover-fit a 16:9 player inside whatever size the hero is */
+  width: max(100cqw, 177.78cqh);
+  height: max(100cqh, 56.25cqw);
+  translate: -50% -50%;
+  border: 0;
+}
+
+/* ---------- Hero entrance ---------- */
+.pm-hero-in > img {
+  animation: pm-hero-img 1.9s var(--pm-ease) both;
+}
+@keyframes pm-hero-img {
+  from { scale: 1.12; opacity: 0.4; }
+  to   { scale: 1;    opacity: 1; }
+}
+.pm-hero-in .pm-h {
+  animation: pm-rise 0.95s var(--pm-ease) both;
+  animation-delay: var(--pm-d, 0ms);
+}
+.pm-hero-in .pm-h-fade {
+  animation: pm-fade 0.9s ease-out both;
+  animation-delay: var(--pm-d, 0ms);
+}
+@keyframes pm-rise {
+  from { opacity: 0; translate: 0 36px; filter: blur(6px); }
+  to   { opacity: 1; translate: 0 0;    filter: blur(0); }
+}
+@keyframes pm-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ---------- Scroll reveal ---------- */
+.pm-reveal {
+  opacity: 0;
+  translate: 0 28px;
+}
+.pm-reveal.pm-in {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.75s ease-out var(--pm-d, 0ms),
+    translate 0.9s var(--pm-ease) var(--pm-d, 0ms),
+    transform 0.28s var(--pm-ease),
+    border-color 0.28s ease;
+}
+
+/* ---------- Marquee ---------- */
+.pm-marquee { display: flex !important; }
+.pm-marquee > span {
+  flex: none;
+  padding: 0 44px 0 0 !important;
+  animation: pm-marquee 38s linear infinite;
+}
+.pm-marquee:hover > span { animation-play-state: paused; }
+@keyframes pm-marquee {
+  to { transform: translateX(-100%); }
+}
+
+/* ---------- Scroll progress ---------- */
+.pm-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 50;
+  background: linear-gradient(90deg, #d9b66a, #f3dfaa);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+/* ---------- Location swap (Visibility section) ---------- */
+.pm-swap { animation: pm-swap 0.45s var(--pm-ease) both; }
+@keyframes pm-swap {
+  from { opacity: 0; translate: 0 8px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+.pm-swap-img { animation: pm-swap-img 0.7s var(--pm-ease) both; }
+@keyframes pm-swap-img {
+  from { opacity: 0.2; scale: 1.04; }
+  to   { opacity: 1;   scale: 1; }
+}
+
+/* ---------- Interaction polish (hover only on real pointers) ---------- */
+button,
+a[style*="border-bottom"] {
+  transition: transform 0.16s var(--pm-ease), color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+button:active { transform: scale(0.96); }
+
+a[style*="border-bottom: 1.5px"] > span { transition: transform 0.3s var(--pm-ease); display: inline-block; }
+
+.pm-card { transition: transform 0.28s var(--pm-ease), border-color 0.28s ease; }
+.pm-tile > img { transition: transform 0.9s var(--pm-ease); }
+
+@media (hover: hover) and (pointer: fine) {
+  .pm-card:hover { transform: translateY(-4px); border-color: rgba(217, 182, 106, 0.35) !important; }
+  .pm-tile:hover > img { transform: scale(1.05); }
+  a[style*="border-bottom: 1.5px"]:hover > span { transform: translateX(5px); }
+}
+
+/* ---------- Partner With Purpose: click-to-play video tiles ---------- */
+.pm-video { cursor: pointer; }
+.pm-video:focus-visible { outline: 2px solid #d9b66a; outline-offset: 3px; }
+.pm-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(10, 10, 10, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  transition: transform 0.28s var(--pm-ease), background-color 0.2s ease, color 0.2s ease;
+}
+.pm-play svg { translate: 2px 0; } /* optical centring of the triangle */
+.pm-video:active .pm-play { transform: scale(0.94); }
+.pm-playing > :not(.pm-media) { display: none !important; }
+.pm-media {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+  object-fit: contain;
+  animation: pm-fade 0.35s ease-out both;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pm-video:hover .pm-play { transform: scale(1.1); background: #d9b66a; color: #0a0a0a; border-color: #d9b66a; }
+}
+
+/* ---------- Reduced motion / print: show everything, no movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .pm-boot #top { visibility: visible; }
+  .pm-reveal { opacity: 1; translate: none; }
+  .pm-marquee > span,
+  .pm-hero-in > img,
+  .pm-hero-in .pm-h,
+  .pm-hero-in .pm-h-fade,
+  .pm-swap,
+  .pm-swap-img { animation: none; }
+  .pm-card:hover, .pm-tile:hover > img { transform: none; }
+}
+@media print {
+  .pm-boot #top { visibility: visible; }
+  .pm-reveal { opacity: 1; translate: none; }
+  .pm-progress { display: none; }
+}
