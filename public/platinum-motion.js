@@ -50,7 +50,136 @@
     locationSwap(host);
     hoverTargets(host);
     videoTiles(host);
+    coinTurn(host);
   });
+
+  /* ---------- The coin: one full turn, scrubbed by scroll ----------
+     #coin is pinned for a few screens. Scroll progress picks one of 72 frames
+     (public/coin/000–071.webp, cut from the coin video at even time steps).
+     The frame eases toward its target, so a flick of the wheel still turns smoothly.
+     Frames load coarse-to-fine as the section approaches, and the nearest loaded
+     frame is drawn meanwhile. Heads text shows while the front faces you,
+     tails text while the back does, then the close and call to action. */
+  function coinTurn(host) {
+    var sec = $('#coin', host);
+    var stage = sec && $('[data-coin-stage]', sec);
+    var poster = sec && $('[data-coin-poster]', sec);
+    if (!stage || !poster) return;
+
+    var N = 72;
+    // How wide the coin looks in each frame (1 = face-on), measured from the frames.
+    // Front faces you around 8-11 and 59-62, the back around 33-36, edge-on at 23 and 47.
+    var FACE = [0.55,0.6,0.72,0.81,0.85,0.92,0.97,0.98,1,1,1,1,0.98,0.96,0.92,0.85,0.82,0.72,0.62,0.56,0.43,0.3,0.23,0.17,0.33,0.44,0.54,0.66,0.74,0.82,0.9,0.94,0.97,1,1,1,1,0.98,0.96,0.91,0.85,0.79,0.69,0.6,0.51,0.37,0.27,0.16,0.23,0.33,0.47,0.56,0.65,0.75,0.82,0.87,0.93,0.96,0.98,1,1,1,1,0.99,0.98,0.94,0.91,0.87,0.8,0.75,0.68,0.59];
+    var frames = new Array(N), requested = new Array(N);
+    var canvas = document.createElement('canvas');
+    canvas.className = 'pm-coin-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    poster.parentNode.insertBefore(canvas, poster.nextSibling);
+    var ctx = canvas.getContext('2d');
+    var copies = { a: $('[data-coin-copy="a"]', sec), b: $('[data-coin-copy="b"]', sec), c: $('[data-coin-copy="c"]', sec) };
+    var words = $('[data-coin-words]', sec), hint = $('[data-coin-hint]', sec);
+    sec.classList.add('pm-coin-live');
+
+    var src = function (i) { return '/coin/' + ('00' + i).slice(-3) + '.webp'; };
+    function load() {
+      // Every 12th frame first (a rough turn is ready fast), then fill in.
+      [12, 6, 3, 1].forEach(function (step) {
+        for (var i = 0; i < N; i += step) {
+          if (requested[i]) continue;
+          requested[i] = true;
+          (function (k) {
+            var im = new Image();
+            im.decoding = 'async';
+            im.onload = function () { frames[k] = im; drawn = -1; kick(); };
+            im.src = src(k);
+          })(i);
+        }
+      });
+    }
+    function nearest(f) {
+      for (var d = 0; d < N; d++) {
+        var a = frames[(f + d) % N], b = frames[(f - d + N) % N];
+        if (a) return a;
+        if (b) return b;
+      }
+      return null;
+    }
+
+    var dpr = 1;
+    function size() {
+      var w = canvas.getBoundingClientRect().width;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      var px = Math.max(1, Math.min(720, Math.round(w * dpr)));
+      if (canvas.width !== px) { canvas.width = canvas.height = px; drawn = -1; }
+    }
+
+    // Opacity window: 0 → 1 between a0..a1, 1 → 0 between b0..b1.
+    function win(p, a0, a1, b0, b1) {
+      if (p <= a0 || p >= b1) return 0;
+      if (p < a1) return (p - a0) / (a1 - a0);
+      if (p > b0) return (b1 - p) / (b1 - b0);
+      return 1;
+    }
+    function show(el, o, dir) {
+      if (!el) return;
+      el.style.opacity = o.toFixed(3);
+      el.style.translate = dir ? (dir * (1 - o) * 24).toFixed(1) + 'px 0' : '0 ' + ((1 - o) * 16).toFixed(1) + 'px';
+      el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+    }
+
+    var target = 0, current = 0, drawn = -1, raf = 0, inView = false;
+    function progress() {
+      var r = sec.getBoundingClientRect();
+      var span = sec.offsetHeight - window.innerHeight;
+      return span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 0;
+    }
+    function tick() {
+      raf = 0;
+      var p = progress();
+      target = p * (N - 1);
+      current += (target - current) * 0.2;
+      if (Math.abs(target - current) < 0.02) current = target;
+
+      var f = Math.round(current) % N;
+      if (f !== drawn) {
+        var im = nearest(f);
+        if (im) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(im, 0, 0, canvas.width, canvas.height);
+          drawn = frames[f] ? f : -1; // redraw once the exact frame arrives
+        }
+      }
+      var i0 = Math.floor(current) % N, t = current - Math.floor(current);
+      var face = FACE[i0] + (FACE[(i0 + 1) % N] - FACE[i0]) * t;
+      sec.style.setProperty('--coin-face', face.toFixed(3));
+
+      // Text follows the scroll position (not the eased frame), so it never lags behind.
+      var narrow = window.innerWidth < 900;
+      show(copies.a, p < 0.02 ? 1 : win(p, -1, 0, 0.22, 0.3), narrow ? 0 : -1);
+      show(copies.b, win(p, 0.36, 0.44, 0.6, 0.68), narrow ? 0 : 1);
+      show(copies.c, win(p, 0.78, 0.86, 2, 3), 0);
+      if (hint) hint.style.opacity = Math.max(0, 1 - p / 0.06).toFixed(3);
+      if (words) words.style.transform = 'translateX(' + (8 - p * 46).toFixed(2) + '%)';
+
+      if (inView && current !== target) raf = requestAnimationFrame(tick);
+    }
+    function kick() { if (!raf) raf = requestAnimationFrame(tick); }
+
+    // Start loading a screen and a half before the section arrives.
+    var near = new IntersectionObserver(function (e) {
+      if (e[0].isIntersecting) { load(); near.disconnect(); }
+    }, { rootMargin: '150% 0px' });
+    near.observe(sec);
+    new IntersectionObserver(function (e) {
+      inView = e[0].isIntersecting;
+      if (inView) { size(); kick(); }
+    }).observe(sec);
+
+    window.addEventListener('scroll', function () { if (inView) kick(); }, { passive: true });
+    window.addEventListener('resize', function () { size(); kick(); });
+    size();
+    tick();
+  }
 
   /* ---------- Partner With Purpose: click a thumbnail to play its video ----------
      Set data-video on each tile in platinum.html to a YouTube / Vimeo link or a

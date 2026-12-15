@@ -6,6 +6,8 @@
 const QUALITY = 70;
 
 export function img(url: string, width: number, opts: { height?: number; cover?: boolean } = {}): string {
+  // Files from public/ (e.g. /levels/red.jpg) are served as they are.
+  if (url.startsWith('/')) return url;
   const u = new URL(url);
 
   if (u.hostname === 'ik.imagekit.io') {
@@ -39,6 +41,7 @@ export function img(url: string, width: number, opts: { height?: number; cover?:
 
 /** srcset across widths; for square/fixed-ratio crops pass `ratio` (height / width). */
 export function srcset(url: string, widths: number[], ratio?: number): string {
+  if (url.startsWith('/')) return `${url} 500w`; // local files have one size
   return widths
     .map((w) => `${img(url, w, ratio ? { height: Math.round(w * ratio) } : {})} ${w}w`)
     .join(', ');

@@ -374,3 +374,101 @@ button[disabled] { cursor: progress !important; opacity: 0.65; }
   padding-bottom: 0.3em !important;
   margin-bottom: -0.3em !important;
 }
+
+/* =====================================================================
+   The coin: scroll turns the Sword & Shield coin one full revolution.
+   Heads (the mission) and tails (the charge) each get their words as that
+   side faces you. Without the script (or with reduced motion) it's a still
+   layout: front of the coin, both mottos and the call to action.
+   Frames: public/coin/000–071.webp, cut from the coin video at even time steps.
+   ===================================================================== */
+#coin {
+  position: relative;
+  border-radius: 24px;
+  background: #000; /* the frames' own background, so the coin floats */
+  overflow: clip;
+}
+[data-coin-stage] {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(46vw, 560px)) minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 8px clamp(20px, 3vw, 48px);
+  padding: clamp(48px, 7vw, 96px) 28px;
+  min-height: min(92vh, 860px);
+}
+[data-coin-figure] { grid-column: 2; grid-row: 1; position: relative; aspect-ratio: 1; width: 100%; }
+[data-coin-poster], .pm-coin-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+[data-coin-copy="a"] { grid-column: 1; grid-row: 1; justify-self: end; text-align: right; }
+[data-coin-copy="b"] { grid-column: 3; grid-row: 1; justify-self: start; }
+[data-coin-copy="c"] { grid-column: 1 / -1; grid-row: 2; justify-self: center; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+[data-coin-copy="a"], [data-coin-copy="b"] { max-width: 360px; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 2; }
+[data-coin-eyebrow] { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #d9b66a; }
+[data-coin-quote] { margin: 0; font: 500 clamp(26px, 2.6vw, 44px)/1.02 'Geist', sans-serif; letter-spacing: -0.04em; color: #f2f2f0; text-wrap: balance; }
+[data-coin-sub] { margin: 0; font-size: 14px; line-height: 1.5; color: #9aa0a7; }
+[data-coin-close] { margin: 0; font: 500 clamp(34px, 4.2vw, 68px)/0.95 'Geist', sans-serif; letter-spacing: -0.055em; }
+[data-coin-cta] {
+  display: inline-flex; align-items: center; gap: 14px;
+  font: 600 clamp(15px, 1.3vw, 18px)/1 'Geist', sans-serif; letter-spacing: -0.02em; text-transform: uppercase;
+  border-bottom: 1.5px solid #d9b66a; padding-bottom: 6px; color: #f2f2f0;
+}
+[data-coin-cta]:hover { color: #d9b66a; }
+[data-coin-cta] > span { transition: transform 0.3s var(--pm-ease); }
+@media (hover: hover) and (pointer: fine) { [data-coin-cta]:hover > span { transform: translateX(5px); } }
+
+/* Giant outlined motto behind the coin. */
+[data-coin-words] {
+  position: absolute; left: 0; top: 50%; z-index: 0;
+  white-space: nowrap; pointer-events: none;
+  font: 600 clamp(80px, 13vw, 220px)/1 'Geist', sans-serif; letter-spacing: -0.04em; text-transform: uppercase;
+  color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, 0.09);
+  translate: 0 -50%;
+}
+/* Glow and floor shadow follow how squarely the coin faces you (--coin-face, 0 at the edge, 1 face-on). */
+[data-coin-glow] {
+  position: absolute; inset: -18%; z-index: 0; pointer-events: none;
+  background: radial-gradient(circle at 50% 48%, rgba(196, 24, 36, 0.34), rgba(196, 24, 36, 0.1) 38%, transparent 62%);
+  opacity: calc(0.35 + 0.65 * var(--coin-face, 1));
+}
+[data-coin-shadow] {
+  position: absolute; left: 50%; bottom: -3%; z-index: 0; width: 64%; height: 7%;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.1), transparent 70%);
+  translate: -50% 0; scale: calc(0.14 + 0.86 * var(--coin-face, 1)) 1;
+}
+[data-coin-poster], .pm-coin-canvas { z-index: 1; }
+[data-coin-hint] { display: none; }
+
+/* ---------- Live: pinned stage, scroll drives the turn ---------- */
+#coin.pm-coin-live { height: 360vh; }
+.pm-coin-live [data-coin-stage] {
+  position: sticky; top: 0; height: 100vh; min-height: 0;
+  padding-top: clamp(28px, 5vh, 64px); padding-bottom: clamp(28px, 5vh, 56px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(46vw, 64vh, 600px)) minmax(0, 1fr);
+}
+/* The still image stays for screen readers; the canvas shows the turn. */
+.pm-coin-live [data-coin-poster] { opacity: 0; }
+.pm-coin-live [data-coin-copy] { opacity: 0; will-change: opacity, translate; }
+.pm-coin-live [data-coin-words] { will-change: transform; }
+.pm-coin-live [data-coin-hint] {
+  display: block; position: absolute; left: 50%; bottom: 22px; translate: -50% 0;
+  font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #8d939a;
+}
+.pm-coin-live [data-coin-hint]::after {
+  content: ''; display: block; width: 1px; height: 26px; margin: 10px auto 0;
+  background: linear-gradient(#8d939a, transparent);
+  animation: pm-coin-hint 1.6s var(--pm-ease) infinite;
+}
+@keyframes pm-coin-hint { from { transform: scaleY(0); transform-origin: top; } 60% { transform: scaleY(1); transform-origin: top; } to { transform: scaleY(1); opacity: 0; } }
+
+/* ---------- Narrow screens: coin on top, words beneath ---------- */
+@media (max-width: 899px) {
+  [data-coin-stage] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 28px; }
+  [data-coin-figure] { grid-column: 1; grid-row: 1; width: min(78vw, 440px); justify-self: center; }
+  [data-coin-copy="a"], [data-coin-copy="b"], [data-coin-copy="c"] { grid-column: 1; grid-row: auto; justify-self: center; text-align: center; align-items: center; }
+  .pm-coin-live [data-coin-stage] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-content: center; }
+  .pm-coin-live [data-coin-figure] { width: min(74vw, 44vh, 440px); }
+  /* The three texts take turns in one spot under the coin. */
+  .pm-coin-live [data-coin-copy] { grid-row: 2; align-self: start; }
+  .pm-coin-live [data-coin-sub] { display: none; }
+}

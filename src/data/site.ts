@@ -85,8 +85,20 @@ export interface Level {
   badge?: string;
 }
 
-const levelImg = (id: string, name: string) =>
-  `https://jhm-cms.images.sardius.media/media/${id}/v2-warrior${name}.jpg?fit=cover&width=400&height=400`;
+/**
+ * Level card art ("Red Warrior", "Gold Warrior", …), served from public/levels/.
+ * These win over the Image URL set on a level in Sanity (see lib/content.ts),
+ * so a level not listed here still uses its Sanity image.
+ */
+export const LEVEL_IMAGES: Record<string, string> = {
+  red: '/levels/red.jpg',
+  blue: '/levels/blue.jpg',
+  bronze: '/levels/bronze.jpg',
+  silver: '/levels/silver.jpg',
+  gold: '/levels/gold.jpg',
+  platinum: '/levels/platinum.jpg',
+};
+const levelImg = (_id: string, name: string) => LEVEL_IMAGES[name];
 
 export const LEVELS: Level[] = [
   {

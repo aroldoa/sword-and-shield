@@ -8,6 +8,7 @@ import {
   IMG,
   IMPACT,
   LEVELS,
+  LEVEL_IMAGES,
   NAV_LINKS,
   PROGRAMS,
   SOCIAL,
@@ -194,7 +195,7 @@ export async function loadSiteContent(
               }) => ({
                 name: l.name,
                 price: l.price,
-                image: l.imageUrl ?? '',
+                image: LEVEL_IMAGES[l.name?.toLowerCase()] ?? l.imageUrl ?? '',
                 alt: l.alt ?? '',
                 summary: l.summary ?? '',
                 benefits: l.benefits ?? [],
