@@ -153,7 +153,7 @@ export const LEVELS: Level[] = [
   },
   {
     name: 'Silver',
-    price: 7500,
+    price: 10000,
     image: levelImg('qbgpoexn', 'silver'),
     alt: 'Stadium',
     featured: true,
@@ -174,7 +174,7 @@ export const LEVELS: Level[] = [
   },
   {
     name: 'Gold',
-    price: 10000,
+    price: 15000,
     image: levelImg('ckufxfwb', 'gold'),
     alt: 'Champions',
     summary: 'Logo at stadium, baseball, softball & gym; 2 VIP parking; sponsor socials',
