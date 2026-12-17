@@ -6,15 +6,19 @@
 # build, upload next to the live copy, then swap folders behind app_offline.htm. IIS restarts Node
 # when app_offline.htm goes away. If the site doesn't answer afterwards, the old copy is put back.
 #
+# stg2 runs on two servers behind a load balancer: run this once per server share
+# (D3BS-WEB07 at smb://172.25.4.107/Websites, D3BS-WEB08 at smb://172.25.4.108/Websites).
 # Needs: the share smb://172.25.4.107/stg2.theswordandshield.org mounted (default path below) and the
 # PUBLIC_SANITY_* settings in .env (they are built into the bundle).
 #
 # Usage: scripts/deploy-stg2.sh [mounted share path]
+# Production: SITE_URL=https://www.theswordandshield.org/ SERVER_ROOT=file:///C:/Websites/www.theswordandshield.org/ \
+#   scripts/deploy-stg2.sh /Volumes/<share>/www.theswordandshield.org   (WEB11 172.26.31.11, WEB12 172.26.31.12)
 set -euo pipefail
 
 SHARE=${1:-/Volumes/stg2.theswordandshield.org}
-SITE_URL=https://stg2.theswordandshield.org/
-SERVER_ROOT='file:///C:/Websites/stg2.theswordandshield.org/'
+SITE_URL=${SITE_URL:-https://stg2.theswordandshield.org/}
+SERVER_ROOT=${SERVER_ROOT:-file:///C:/Websites/stg2.theswordandshield.org/}
 ROOT=${0:A:h:h}
 STAMP=$(date +%Y%m%d-%H%M%S)
 
@@ -55,6 +59,13 @@ done
 local_count=$(find dist -type f | wc -l | tr -d ' ')
 remote_count=$(find "$SHARE/dist-next" -type f | wc -l | tr -d ' ')
 [[ $local_count == $remote_count ]] || { echo "Upload incomplete ($remote_count of $local_count files)"; exit 1; }
+
+# The load balancer probes /health.txt on each server and drops a server that 404s on it (and if both
+# drop, the site resets every connection). Each server's file is unique to it, so carry it forward
+# from the build being replaced, or from the site folder.
+health="$SHARE/dist/client/health.txt"; [[ -f $health ]] || health="$SHARE/health.txt"
+[[ -f $health ]] || { echo "No health.txt in $SHARE (needed by the load balancer). Nothing was deployed."; exit 1; }
+cp "$health" "$SHARE/dist-next/client/health.txt"
 
 echo "Swapping…"
 print '<html><body>Updating, back in a minute.</body></html>' > "$SHARE/app_offline.htm"
